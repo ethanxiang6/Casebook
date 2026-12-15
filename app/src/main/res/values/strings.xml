@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Casebook</string>
+    <string name="disclaimer">Casebook is an unofficial fan app for Silver Palace. It is not affiliated with, endorsed by, or sponsored by Elementa Games. Silver Palace and related names are trademarks of their respective owners. Rates and dates come from public sources and may be wrong; check the game's own notices.</string>
+    <string name="widget_description">Current limited banner, your pity and Vitality</string>
+    <string name="widget_preview_label">CINDERELLA · ENDS IN</string>
+    <string name="widget_preview_headline">20d 16h</string>
+    <string name="widget_preview_sub">Next: Red Rose</string>
+    <string name="widget_preview_pity">Limited pity 37/100</string>
+    <string name="widget_preview_vitality">Vitality 182/240 · full in 5h 48m</string>
+</resources>

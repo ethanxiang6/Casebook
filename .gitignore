@@ -1,0 +1,6 @@
+/shots/
+/build/
+/app/build/
+/.gradle/
+/local.properties
+/dist/

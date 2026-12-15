@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Navy panel, a gold hairline, and an inner hairline like a gilded frame. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:endColor="#F5070B1A" android:startColor="#F5182650" />
+            <corners android:radius="18dp" />
+            <stroke android:width="1dp" android:color="#FFC9A24A" />
+        </shape>
+    </item>
+    <item android:bottom="4dp" android:left="4dp" android:right="4dp" android:top="4dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="14dp" />
+            <stroke android:width="1dp" android:color="#4DC9A24A" />
+        </shape>
+    </item>
+</layer-list>

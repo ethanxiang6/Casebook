@@ -151,7 +151,7 @@ private fun Greeting(version: String?) {
     val greet = when (hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Image(
-            painterResource(R.mipmap.ic_launcher_art), contentDescription = null, contentScale = ContentScale.Crop,
+            painterResource(R.drawable.munin_portrait), contentDescription = null, contentScale = ContentScale.Crop,
             modifier = Modifier.size(52.dp).clip(CircleShape).border(1.5.dp, Palace.Gold, CircleShape),
         )
         Column(Modifier.padding(start = 12.dp).weight(1f)) {

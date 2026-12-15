@@ -129,9 +129,9 @@ fun Calculator(u: UserState, initial: BannerKind, onWallet: (Wallet) -> Unit) {
         }
 
         Note(
-            "How this is worked out: each pull has the same chance, set so the average matches the published rate " +
-                "(${pct(kind.consolidated, 2)} for the ${kind.targetLabel}), and the guarantee at ${kind.guarantee} always holds. " +
-                "If the game raises rates near the guarantee the odds in between shift a little, but averages and the guarantee stay the same.",
+            "How this is worked out: the ${kind.targetLabel} comes at the base ${pct(kind.baseTarget, 1)} a pull until pull ${Odds.softStart(kind)}, " +
+                "then the chance climbs each pull so the average matches the published ${pct(kind.consolidated, 2)}, and the guarantee at ${kind.guarantee} always holds. " +
+                "Elementa hasn't published where its soft pity starts, so the middle of the curve is an estimate.",
         )
     }
 }

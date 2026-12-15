@@ -27,13 +27,17 @@ import kotlin.math.abs
 class RulesTest {
     private val data: GameData by lazy { CaseJson.decodeFromString(GameData.serializer(), File("src/main/assets/casebook.json").readText()) }
 
-    @Test fun calibratedRateReproducesThePublishedAverage() {
+    @Test fun calibratedModelMatchesThePublishedAverage() {
         for (k in BannerKind.entries) {
-            val p = Odds.flatRate(k)
-            val avg = 1 / Odds.expectedPulls(p, k.guarantee)
-            assertTrue("$k: $avg vs ${k.consolidated}", abs(avg - k.consolidated) < 1e-6)
-            assertTrue("$k rate $p", p in 0.0005..0.05)
+            val h = Odds.hazards(k)
+            val avg = 1 / Odds.expectedPulls(k)
+            // Where the base rate alone already beats the published average, no soft pity is added.
+            assertTrue("$k: $avg vs ${k.consolidated}", abs(avg - k.consolidated) / k.consolidated < 0.06)
+            assertEquals(k.baseTarget, h[0], 1e-12)
+            assertEquals(1.0, h[k.guarantee - 1], 0.0)
+            for (c in 1 until k.guarantee) assertTrue(h[c] >= h[c - 1])
         }
+        assertTrue(abs(1 / Odds.expectedPulls(BannerKind.LIMITED_CHARACTER) - 0.014) < 1e-6)
     }
 
     @Test fun guaranteeAlwaysHolds() {

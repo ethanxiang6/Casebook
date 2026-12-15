@@ -168,8 +168,9 @@ fun BannerDetailScreen(id: String, go: (String) -> Unit, back: () -> Unit) {
             GildedCard(Modifier.fillMaxWidth()) {
                 RuleRow("Costs", "${k.shot.title}, or ${BannerKind.CRYSTALS_PER_PULL} Reactor Crystals")
                 RuleRow("Base 5★ rate", pct(k.baseFiveStar, 1))
-                if (k.limited) RuleRow("Featured 5★", pct(k.baseFiveStar / 2, 1) + " base")
+                if (k.limited) RuleRow("Featured share", "${(k.featuredShare * 100).toInt()}% of 5★ results; ${pct(k.baseTarget, 1)} base")
                 RuleRow("Average ${k.targetLabel} rate", pct(k.consolidated, 2) + " including the guarantee")
+                if (k.limited) RuleRow("Average 5★ rate", pct(k.anyFive, 2) + ", featured or not")
                 RuleRow("Guarantee", "${k.targetLabel.replaceFirstChar { it.uppercase() }} within ${k.guarantee}")
                 RuleRow("4★ or better", "Within ${BannerKind.FOUR_STAR_WITHIN}")
                 if (k.limited) RuleRow("Rate-up 4★", "Within ${BannerKind.LIMITED_FOUR_STAR_WITHIN}; half of 4★s are rate-up")

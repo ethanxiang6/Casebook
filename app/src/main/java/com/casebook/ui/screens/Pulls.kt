@@ -151,7 +151,7 @@ private fun CounterCard(st: KindStats, onRecord: () -> Unit, onSetStart: () -> U
             Stat("Avg pity", st.averagePity?.let { "%.0f".format(it) } ?: "–", Modifier.weight(1f))
         }
         val extra = buildList {
-            st.fiveRate?.let { add("Your 5★ rate ${pct(it, 2)} (published average ${pct(k.consolidated, 2)})") }
+            st.fiveRate?.let { add("Your 5★ rate ${pct(it, 2)} (published average ${pct(k.anyFive, 2)})") }
             if (k.limited && st.fives.isNotEmpty()) add("Featured ${st.featuredWon}, off-banner ${st.offBanner}")
             if (k == BannerKind.STANDARD_CHARACTER) add("Opening Act Curation: ${st.pulls.coerceAtMost(BannerKind.CURATION_AT)} of ${BannerKind.CURATION_AT} Revelations")
             if (k == BannerKind.DEBUT) add("Debut closes at ${BannerKind.DEBUT_CAP}: ${(BannerKind.DEBUT_CAP - st.pulls).coerceAtLeast(0)} left")

@@ -11,6 +11,8 @@ data class Session(
     val size: Int,
     val hits: List<Hit> = emptyList(),
     val bannerId: String? = null,
+    /** A counter correction instead of pulls: from this point the pool's counter is this value. */
+    val setCounter: Int? = null,
 )
 
 /** A 4★ or 5★ at position [index] (1-based) in its session. */
@@ -47,6 +49,7 @@ object PullLog {
         var since5 = startPity; var pity = startPity; var since4 = 0; var pulls = 0; var fours = 0
         val fives = mutableListOf<FiveStar>()
         sessions.filter { it.kind == kind }.sortedWith(compareBy({ it.atMs }, { it.id })).forEach { s ->
+            s.setCounter?.let { v -> pity = v; since5 = v; since4 = 0; return@forEach }
             val byIndex = s.hits.associateBy { it.index }
             for (i in 1..s.size) {
                 pulls++; since5++; pity++; since4++

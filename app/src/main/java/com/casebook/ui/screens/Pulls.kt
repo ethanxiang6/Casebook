@@ -81,6 +81,9 @@ fun PullsScreen(initial: PullsTab, recordKind: BannerKind?, oddsKind: BannerKind
     var tab by rememberSaveable { mutableStateOf(initial) }
     var recording by rememberSaveable { mutableStateOf(recordKind) }
     var editingStart by remember { mutableStateOf<BannerKind?>(null) }
+    var editingSession by remember { mutableStateOf<Session?>(null) }
+    var resetting by remember { mutableStateOf<BannerKind?>(null) }
+    var clearingAll by remember { mutableStateOf(false) }
     fun update(f: (UserState) -> UserState) { scope.launch { c.user.update(f) } }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -94,7 +97,7 @@ fun PullsScreen(initial: PullsTab, recordKind: BannerKind?, oddsKind: BannerKind
         when (tab) {
             PullsTab.PITY -> {
                 items(BannerKind.entries, key = { "k-" + it.name }) { k ->
-                    CounterCard(u.stats(k), onRecord = { recording = k }, onSetStart = { editingStart = k })
+                    CounterCard(u.stats(k), onRecord = { recording = k }, onEdit = { editingStart = k }, onReset = { resetting = k })
                 }
                 item { SectionTitle("Insights") }
                 item { InsightsCard(u) }
@@ -102,8 +105,14 @@ fun PullsScreen(initial: PullsTab, recordKind: BannerKind?, oddsKind: BannerKind
             PullsTab.HISTORY -> {
                 val list = u.sessions.sortedByDescending { it.atMs }
                 if (list.isEmpty()) item { EmptyNote("No pulls recorded", "Tap Record after a Revelation and mark where your 4★ and 5★ landed.") }
+                else item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Note("Tap Edit on a record to fix it.", Modifier.weight(1f))
+                        TextButton(onClick = { clearingAll = true }) { Text("Clear all", color = Palace.Warn) }
+                    }
+                }
                 items(list, key = { "s-" + it.id }) { s ->
-                    SessionRow(s, onDelete = { update { st -> st.copy(sessions = st.sessions.filterNot { it.id == s.id }) } })
+                    SessionRow(s, onEdit = { editingSession = s }, onDelete = { update { st -> st.copy(sessions = st.sessions.filterNot { it.id == s.id }) } })
                 }
             }
             PullsTab.ODDS -> item { Calculator(u, oddsKind ?: BannerKind.LIMITED_CHARACTER) { w -> update { it.copy(wallet = w) } } }
@@ -113,30 +122,64 @@ fun PullsScreen(initial: PullsTab, recordKind: BannerKind?, oddsKind: BannerKind
     recording?.let { k ->
         RecordSheet(k, onDismiss = { recording = null }, onSave = { s -> update { it.copy(sessions = it.sessions + s) }; recording = null; tab = PullsTab.PITY })
     }
+    editingSession?.let { old ->
+        RecordSheet(old.kind, existing = old, onDismiss = { editingSession = null }, onSave = { s ->
+            update { st -> st.copy(sessions = st.sessions.map { if (it.id == old.id) s else it }) }; editingSession = null
+        })
+    }
+    resetting?.let { k ->
+        AlertDialog(
+            onDismissRequest = { resetting = null }, containerColor = Palace.Night,
+            title = { Text("Reset ${k.gameName}?") },
+            text = { Text("Deletes every pull recorded on this pool and sets its counter back to 0. Other pools aren't touched.") },
+            confirmButton = { TextButton(onClick = {
+                update { st -> st.copy(sessions = st.sessions.filterNot { it.kind == k }, startPity = st.startPity - k) }; resetting = null
+            }) { Text("Reset", color = Palace.Warn) } },
+            dismissButton = { TextButton(onClick = { resetting = null }) { Text("Cancel") } },
+        )
+    }
+    if (clearingAll) AlertDialog(
+        onDismissRequest = { clearingAll = false }, containerColor = Palace.Night,
+        title = { Text("Clear all pulls?") },
+        text = { Text("Deletes every recorded pull on every pool and sets all counters to 0. Save a backup in Settings first if you might want them back.") },
+        confirmButton = { TextButton(onClick = { update { it.copy(sessions = emptyList(), startPity = emptyMap()) }; clearingAll = false }) { Text("Clear all", color = Palace.Warn) } },
+        dismissButton = { TextButton(onClick = { clearingAll = false }) { Text("Cancel") } },
+    )
     editingStart?.let { k ->
-        var v by remember { mutableIntStateOf(u.startPity[k] ?: 0) }
+        val current = u.stats(k).pity
+        val hasPulls = u.sessions.any { it.kind == k && it.setCounter == null }
+        var v by remember(k) { mutableIntStateOf(current) }
         AlertDialog(
             onDismissRequest = { editingStart = null }, containerColor = Palace.Night,
-            title = { Text("Starting counter: ${k.gameName}") },
+            title = { Text("Edit counter: ${k.gameName}") },
             text = {
                 Column {
-                    Note("If you pulled on this pool before recording here, enter its counter as it was then (the in-game history shows it). Recorded pulls are added on top.")
-                    NumberField("Pulls since last ${k.targetLabel}", v, Modifier.fillMaxWidth().padding(top = 8.dp), maxDigits = 3) { v = it.coerceAtMost(k.guarantee - 1) }
+                    Note("Set it to what the game shows now: pulls since your last ${k.targetLabel} (check the in-game history). Pulls you record after this count up from here.")
+                    NumberField("Current counter (0 to ${k.guarantee - 1})", v, Modifier.fillMaxWidth().padding(top = 8.dp), maxDigits = 3) { v = it.coerceAtMost(k.guarantee - 1) }
                 }
             },
-            confirmButton = { TextButton(onClick = { update { it.copy(startPity = it.startPity + (k to v)) }; editingStart = null }) { Text("Save") } },
+            confirmButton = { TextButton(onClick = {
+                update { st ->
+                    if (!hasPulls) st.copy(startPity = st.startPity + (k to v), sessions = st.sessions.filterNot { it.kind == k })
+                    else {
+                        val t = System.currentTimeMillis()
+                        st.copy(sessions = st.sessions + Session(id = t, kind = k, atMs = t, size = 0, setCounter = v))
+                    }
+                }
+                editingStart = null
+            }) { Text("Save") } },
             dismissButton = { TextButton(onClick = { editingStart = null }) { Text("Cancel") } },
         )
     }
 }
 
 @Composable
-private fun CounterCard(st: KindStats, onRecord: () -> Unit, onSetStart: () -> Unit) {
+private fun CounterCard(st: KindStats, onRecord: () -> Unit, onEdit: () -> Unit, onReset: () -> Unit) {
     val k = st.kind
     GildedCard(Modifier.fillMaxWidth(), hero = k == BannerKind.LIMITED_CHARACTER) {
         Text(k.gameName.uppercase(), style = Caption, color = Palace.Gold)
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("${st.pity}", style = MaterialTheme.typography.displayMedium, color = Palace.GoldHi)
+            Text("${st.pity}", style = MaterialTheme.typography.displayMedium, color = Palace.GoldHi, modifier = Modifier.clickable(onClick = onEdit))
             Text(" / ${k.guarantee}", style = MaterialTheme.typography.titleMedium, color = Palace.Mist, modifier = Modifier.padding(bottom = 8.dp))
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                 Text("${st.toGuarantee} to the guarantee", style = MaterialTheme.typography.labelMedium, color = Palace.Silver)
@@ -165,9 +208,10 @@ private fun CounterCard(st: KindStats, onRecord: () -> Unit, onSetStart: () -> U
                     style = MaterialTheme.typography.bodyMedium, color = Palace.Ivory, modifier = Modifier.padding(start = 10.dp))
             }
         }
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = onRecord) { Text("Record pulls", color = Palace.GoldHi) }
-            TextButton(onClick = onSetStart) { Text("Set starting counter", color = Palace.Silver) }
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+            TextButton(onClick = onRecord) { Text("Record", color = Palace.GoldHi) }
+            TextButton(onClick = onEdit) { Text("Edit counter", color = Palace.Silver) }
+            TextButton(onClick = onReset) { Text("Reset", color = Palace.Mist) }
         }
     }
 }
@@ -206,19 +250,22 @@ private fun InsightsCard(u: UserState) {
 private val sessionTime = DateTimeFormatter.ofPattern("MMM d, HH:mm", Locale.getDefault())
 
 @Composable
-private fun SessionRow(s: Session, onDelete: () -> Unit) {
+private fun SessionRow(s: Session, onEdit: () -> Unit, onDelete: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
     GildedCard(Modifier.fillMaxWidth(), contentPadding = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(s.kind.gameName, style = MaterialTheme.typography.titleSmall, color = Palace.Ivory)
-                Text("${if (s.size == 1) "Single" else "${s.size}-pull"} · " + sessionTime.format(Instant.ofEpochMilli(s.atMs).atZone(ZoneId.systemDefault())),
+                val what = when { s.setCounter != null -> "Counter set to ${s.setCounter}"; s.size == 1 -> "Single"; else -> "${s.size}-pull" }
+                Text("$what · " + sessionTime.format(Instant.ofEpochMilli(s.atMs).atZone(ZoneId.systemDefault())),
                     style = MaterialTheme.typography.labelSmall, color = Palace.Mist)
             }
+            if (s.setCounter == null) TextButton(onClick = onEdit) { Text("Edit", color = Palace.GoldHi) }
             TextButton(onClick = { confirm = true }) { Text("Remove", color = Palace.Mist) }
         }
         val hits = s.hits.sortedByDescending { it.rarity }
-        if (hits.isEmpty()) Note("All 3★") else Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (s.setCounter != null) Unit
+        else if (hits.isEmpty()) Note("All 3★") else Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             hits.forEach { h ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Seal("${h.rarity}★", Palace.rarity(h.rarity), size = 28.dp)
@@ -245,19 +292,27 @@ private class Slot(rarity: Int = 3) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RecordSheet(initial: BannerKind, onDismiss: () -> Unit, onSave: (Session) -> Unit) {
+private fun RecordSheet(initial: BannerKind, onDismiss: () -> Unit, onSave: (Session) -> Unit, existing: Session? = null) {
     val data by gameData()
-    val now = Instant.now()
-    var kind by remember { mutableStateOf(initial) }
-    var size by remember { mutableIntStateOf(10) }
-    val slots = remember { mutableStateListOf<Slot>().apply { repeat(10) { add(Slot()) } } }
-    val banner = data.banners.filter { it.kind == kind && it.isLive(now) }.minByOrNull { it.endAt?.instant ?: Instant.MAX }
+    val now = existing?.let { Instant.ofEpochMilli(it.atMs) } ?: Instant.now()
+    var kind by remember { mutableStateOf(existing?.kind ?: initial) }
+    var size by remember { mutableIntStateOf(existing?.size?.takeIf { it == 1 } ?: 10) }
+    val slots = remember {
+        mutableStateListOf<Slot>().apply {
+            repeat(size) { i ->
+                val h = existing?.hits?.firstOrNull { it.index == i + 1 }
+                add(Slot(h?.rarity ?: 3).also { sl -> if (h != null) { sl.name = h.name; sl.featured = h.featured } })
+            }
+        }
+    }
+    val banner = existing?.bannerId?.let { id -> data.banners.firstOrNull { it.id == id && it.kind == kind } }
+        ?: data.banners.filter { it.kind == kind && it.isLive(now) }.minByOrNull { it.endAt?.instant ?: Instant.MAX }
     val featuredName = banner?.featured.orEmpty()
     fun resize(n: Int) { size = n; while (slots.size < n) slots.add(Slot()); while (slots.size > n) slots.removeAt(slots.lastIndex) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Palace.Night) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 28.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Record a Revelation", style = MaterialTheme.typography.headlineMedium, color = Palace.Ivory)
+            Text(if (existing != null) "Edit record" else "Record a Revelation", style = MaterialTheme.typography.headlineMedium, color = Palace.Ivory)
             PillRow { BannerKind.entries.forEach { k -> Pill(k.title, kind == k) { kind = k } } }
             banner?.let { Note("On ${it.title}" + if (it.featured.isNotBlank()) " (${it.name})" else "", color = Palace.Silver) }
             PillRow {
@@ -309,7 +364,7 @@ private fun RecordSheet(initial: BannerKind, onDismiss: () -> Unit, onSave: (Ses
                 Button(onClick = {
                     val t = System.currentTimeMillis()
                     onSave(Session(
-                        id = t, kind = kind, atMs = t, size = size, bannerId = banner?.id,
+                        id = existing?.id ?: t, kind = kind, atMs = existing?.atMs ?: t, size = size, bannerId = banner?.id,
                         hits = slots.take(size).mapIndexedNotNull { i, s ->
                             if (s.rarity < 4) null else Hit(i + 1, s.rarity, s.name.trim(), featured = s.rarity >= 5 && (!kind.limited || s.featured))
                         },

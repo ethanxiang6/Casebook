@@ -150,4 +150,19 @@ class RulesTest {
         assertTrue(w.label.startsWith("CINDERELLA"))
         assertEquals("Limited pity 0/100", w.pity)
     }
+
+    @Test fun counterCorrectionSetsPityFromThatPoint() {
+        val k = BannerKind.LIMITED_CHARACTER
+        val sessions = listOf(
+            Session(1, k, 1000, 10),
+            Session(2, k, 2000, 0, setCounter = 42),
+            Session(3, k, 3000, 10, hits = listOf(Hit(4, 4))),
+        )
+        val st = PullLog.stats(k, sessions)
+        assertEquals(52, st.pity)
+        assertEquals(20, st.pulls)
+        assertEquals(6, st.since4)
+        // Corrections on another pool don't leak.
+        assertEquals(0, PullLog.stats(BannerKind.LIMITED_MOTIVE, sessions).pity)
+    }
 }

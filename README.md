@@ -23,5 +23,5 @@ Gacha rules live in `domain/Rules.kt` (the `BannerKind` table).
 
 ## Building
 GitHub Actions builds every push (workflow **Casebook**). To publish a release, put the version in
-`release-version.txt` and push to `main`; it's tagged `v<version>` and signed with the same key as Tide Tracker
-(secrets `TIDE_KEYSTORE_BASE64`, `TIDE_KEYSTORE_PASSWORD`, `TIDE_KEY_ALIAS`, `TIDE_KEY_PASSWORD`). Then update `casebook/app-version.json` in the data repo so installed copies offer it.
+`release-version.txt` and push to `main`; it's tagged `v<version>` and signed with Casebook's own key
+(secrets `CASEBOOK_KEYSTORE_BASE64`, `CASEBOOK_KEYSTORE_PASSWORD`, `CASEBOOK_KEY_ALIAS`, `CASEBOOK_KEY_PASSWORD`). Then update `casebook/app-version.json` in the data repo so installed copies offer it.

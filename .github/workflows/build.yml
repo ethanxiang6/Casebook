@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      HAS_KEY: ${{ secrets.TIDE_KEYSTORE_BASE64 != '' }}
+      HAS_KEY: ${{ secrets.CASEBOOK_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -68,16 +68,16 @@ jobs:
       - name: Signing key
         if: env.HAS_KEY == 'true'
         env:
-          KEY_B64: ${{ secrets.TIDE_KEYSTORE_BASE64 }}
+          KEY_B64: ${{ secrets.CASEBOOK_KEYSTORE_BASE64 }}
         run: |
           echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "CASEBOOK_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - name: Build release APK
         env:
-          CASEBOOK_KEYSTORE_PASSWORD: ${{ secrets.TIDE_KEYSTORE_PASSWORD }}
-          CASEBOOK_KEY_ALIAS: ${{ secrets.TIDE_KEY_ALIAS }}
-          CASEBOOK_KEY_PASSWORD: ${{ secrets.TIDE_KEY_PASSWORD }}
+          CASEBOOK_KEYSTORE_PASSWORD: ${{ secrets.CASEBOOK_KEYSTORE_PASSWORD }}
+          CASEBOOK_KEY_ALIAS: ${{ secrets.CASEBOOK_KEY_ALIAS }}
+          CASEBOOK_KEY_PASSWORD: ${{ secrets.CASEBOOK_KEY_PASSWORD }}
         run: |
           ./gradlew assembleRelease --stacktrace
           mkdir -p dist && cp app/build/outputs/apk/release/*.apk "dist/Casebook-${VERSION_NAME}.apk"
